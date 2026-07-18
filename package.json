@@ -2,7 +2,7 @@
   "name": "loglens-viewer",
   "displayName": "LogLens",
   "description": "A lightweight, high-performance log viewer for VS Code.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "yiwenshi",
   "engines": {
     "vscode": "^1.125.0"

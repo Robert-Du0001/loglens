@@ -23,7 +23,7 @@ class LogLensViewProvider implements vscode.WebviewViewProvider {
         webviewView.webview.options = {
             enableScripts: true,
             // 限制只允许加载 src 目录下的资源
-            localResourceRoots: [vscode.Uri.joinPath(this._extensionUri, 'src')]
+            localResourceRoots: [vscode.Uri.joinPath(this._extensionUri, 'media')]
         };
 
         // 强力常驻设置
@@ -273,7 +273,7 @@ class LogLensViewProvider implements vscode.WebviewViewProvider {
     }
 
     private async getWebviewContent(webview: vscode.Webview, extensionUri: vscode.Uri): Promise<string> {
-        const htmlPath = vscode.Uri.joinPath(extensionUri, 'src', 'view.html');
+        const htmlPath = vscode.Uri.joinPath(extensionUri, 'media', 'view.html');
 
         try {
             // 读取本地 HTML 文件的二进制数据并转为字符串
