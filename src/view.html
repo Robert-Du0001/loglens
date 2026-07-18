@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body {
+      font-family: var(--vscode-editor-font-family, Consolas, Monaco, monospace);
+      padding: 8px;
+      color: var(--vscode-editor-foreground);
+      background: var(--vscode-editor-background);
+      font-size: 14px;
+    }
+
+    .controls {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      background: var(--vscode-panel-background);
+      backdrop-filter: blur(8px);
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--vscode-panel-border);
+      display: table;
+      width: 100%;
+      box-sizing: border-box;
+      z-index: 100;
+    }
+
+    .filter-group {
+      display: table-cell;
+      vertical-align: middle;
+      text-align: left;
+      word-spacing: 4px;
+    }
+
+    .btn-filter {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      color: var(--vscode-descriptionForeground);
+      border: 1px solid var(--vscode-panel-border);
+      padding: 5px 14px;
+      cursor: pointer;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+      vertical-align: middle;
+    }
+
+    .btn-filter:hover {
+      color: var(--vscode-foreground);
+      border-color: var(--vscode-focusBorder);
+      background: rgba(255, 255, 255, 0.03);
+      transform: translateY(-1px);
+    }
+
+    .btn-filter:active {
+      transform: translateY(0) scale(0.97);
+    }
+
+    .btn-filter.active {
+      background: var(--vscode-button-background);
+      color: var(--vscode-button-foreground);
+      border-color: transparent;
+      font-weight: 600;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25), 0 1px 3px rgba(255, 255, 255, 0.1) inset;
+    }
+
+    .btn-filter::before {
+      content: '';
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      transition: transform 0.2s;
+    }
+
+    .btn-opt::before {
+      display: none;
+    }
+
+    .btn-filter:hover::before,
+    .btn-filter.active::before {
+      transform: scale(1.2);
+    }
+
+    #btn-info::before {
+      background: rgba(86, 156, 214, 0.7);
+    }
+
+    #btn-warn::before {
+      background: rgba(230, 162, 60, 0.7);
+    }
+
+    #btn-error::before {
+      background: rgba(244, 67, 54, 0.7);
+    }
+
+    .btn-filter.active::before {
+      background: var(--vscode-button-foreground) !important;
+    }
+
+    .log-filter-input {
+      background-color: var(--vscode-input-background);
+      color: var(--vscode-input-foreground);
+      border: 1px solid var(--vscode-input-border);
+      padding: 4px 8px;
+      border-radius: 6px;
+      outline: none;
+      width: 200px;
+      font-size: 13px;
+    }
+
+    .log-filter-input:focus {
+      border-color: var(--vscode-focusBorder);
+    }
+
+    .log-select-container {
+      display: table-cell;
+      vertical-align: middle;
+      text-align: right;
+      width: 60%;
+    }
+
+    .log-select {
+      background: var(--vscode-dropdown-background);
+      color: var(--vscode-dropdown-foreground);
+      border: 1px solid var(--vscode-dropdown-border);
+      padding: 5px 8px;
+      border-radius: 4px;
+      width: 100%;
+      max-width: 240px;
+      outline: none;
+      cursor: pointer;
+      font-size: 12px;
+      display: inline-block;
+      box-sizing: border-box;
+    }
+
+    .log-container {
+      margin-top: 50px;
+      white-space: pre-wrap;
+      word-break: break-all;
+      line-height: 1.6;
+    }
+
+    .line {
+      padding: 3px 6px;
+      border-radius: 2px;
+      margin-bottom: 1px;
+      color: #b5cea8;
+    }
+
+    .info {
+      color: #569cd6;
+    }
+
+    .warn {
+      color: #ce9178;
+      background: rgba(230, 162, 60, 0.08);
+    }
+
+    .error {
+      color: #f44336;
+      background: rgba(245, 108, 108, 0.12);
+      font-weight: 600;
+    }
+
+    .trace-line {
+      color: #858585;
+      padding-left: 20px;
+    }
+
+    .trace-tag {
+      color: #e06c75;
+      font-weight: bold;
+    }
+
+    .trace-path {
+      color: #4ec9b0;
+      text-decoration: underline;
+      cursor: pointer;
+      opacity: 0.85;
+    }
+
+    .trace-path:hover {
+      opacity: 1;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="controls">
+    <div class="filter-group">
+      <button id="btn-all" class="btn-filter active" onclick="setFilter('ALL')">ALL</button>
+      <button id="btn-info" class="btn-filter" onclick="setFilter('INFO')">INFO</button>
+      <button id="btn-warn" class="btn-filter" onclick="setFilter('WARN')">WARN</button>
+      <button id="btn-error" class="btn-filter" onclick="setFilter('ERROR')">ERROR</button>
+    </div>
+    <div class="log-select-container">
+      <button id="btn-clear" class="btn-filter btn-opt" onclick="emitClear()">🗑️ 清屏</button>
+      <button id="btn-restart" class="btn-filter btn-opt" onclick="reload()">🔄 重载配置</button>
+      <input type="text" id="log-filter-input" placeholder="🔍 输入关键词过滤日志..." class="log-filter-input" />
+      <select class="log-select" id="log-selector">
+        <option>正在获取日志列表...</option>
+      </select>
+    </div>
+  </div>
+  <div class="log-container" id="log-display"></div>
+
+  <script>
+    const vscode = acquireVsCodeApi();
+
+    const container = document.getElementById('log-display');
+    const selector = document.getElementById('log-selector');
+    const filterInput = document.getElementById('log-filter-input');
+
+    let allLines = [];
+    let currentFilter = 'ALL';
+    let filterKeyword = ''; // 记录当前输入的关键词
+    let currentActivePath = ''; // 用来判断文件是否真正改变
+
+    // 💡 1. 监听输入框的 input 事件（用户打字时实时触发）
+    filterInput.addEventListener('input', (e) => {
+      filterKeyword = e.target.value.trim().toLowerCase(); // 统一转成小写，实现不区分大小写匹配
+      render();
+    });
+
+    selector.addEventListener('click', (event) => {
+      // 1. 瞬间抓取当前点击时有没有按住 Ctrl / Cmd
+      const isCtrlPressed = event.ctrlKey || event.metaKey;
+      const clickedPath = selector.value;
+
+      if (isCtrlPressed) {
+        // 💡 按住了 Ctrl: 直接通知后台打开文件
+        vscode.postMessage({ command: 'openRawFile', filePath: clickedPath });
+
+        // 强行复位下拉框的选择，防止它误切换视图
+        selector.value = currentActivePath;
+
+        // 阻止事件继续传播或引起其他默认行为
+        event.preventDefault();
+        return;
+      }
+
+      // 2. 没按 Ctrl: 正常点击，只有当值真的变了，才切换日志流
+      if (clickedPath !== currentActivePath) {
+        currentActivePath = clickedPath;
+        vscode.postMessage({ command: 'selectLogFile', filePath: clickedPath });
+      }
+    });
+
+    // 获取关键字过滤出的行数据
+    function matchFilter() {
+      // 筛选出符合条件的行
+      const matchedLines = allLines.filter(line => {
+        // 如果没有输入关键词，默认全显示；如果有，则匹配文本内容
+        //const text = line.textContent || line.text || line; // 根据你单行数据结构来定
+        return !filterKeyword || line.toLowerCase().includes(filterKeyword);
+      });
+
+      // 如果没有匹配到任何内容，给个友情提示
+      if (matchedLines.length === 0 && filterKeyword) {
+        matchedLines = ['未找到匹配的日志行...'];
+      }
+
+      return matchedLines;
+    }
+
+    // 日志等级过滤
+    function setFilter(level) {
+      currentFilter = level;
+      document.querySelectorAll('.controls .btn-filter').forEach(b => b.classList.remove('active'));
+      document.getElementById('btn-' + level.toLowerCase()).classList.add('active');
+
+      vscode.postMessage({ command: 'saveFilter', filter: level });
+      render();
+    }
+
+    function reload() {
+      // 通过之前 switch case 里的自定义 command 消息发给后台
+      vscode.postMessage({ command: 'reload' });
+    }
+
+    function emitClear() {
+      // 告诉后台我们要清屏，后台收到后会调用 loglens.clear 命令或直接执行 clearScreen()
+      vscode.postMessage({ command: 'requestClear' });
+    }
+
+    container.addEventListener('click', event => {
+      const target = event.target;
+      // 如果点击的是带有 trace-path 类名的元素
+      if (target && target.classList.contains('trace-path')) {
+        const pathText = target.innerText.trim();
+
+        // 将点击的路径文本发送给 VS Code 后台
+        vscode.postMessage({
+          command: 'openFile',
+          path: pathText
+        });
+      }
+    });
+
+    window.addEventListener('message', event => {
+      const message = event.data;
+      if (message.command === 'init') {
+        allLines = message.lines;
+
+        selector.innerHTML = '';
+        message.fileList.forEach(file => {
+          const option = document.createElement('option');
+          option.value = file.path;
+          option.innerText = "📄 " + file.name;
+          if (file.path === message.currentPath) {
+            option.selected = true;
+            currentActivePath = message.currentPath;
+          }
+          selector.appendChild(option);
+        });
+
+        if (message.filter) {
+          currentFilter = message.filter;
+          document.querySelectorAll('.controls .btn-filter').forEach(b => b.classList.remove('active'));
+          document.getElementById('btn-' + currentFilter.toLowerCase()).classList.add('active');
+        }
+
+        render();
+        window.scrollTo(0, document.body.scrollHeight);
+      } else if (message.command === 'append') {
+        allLines = allLines.concat(message.lines);
+        if (allLines.length > 1000) allLines = allLines.slice(-1000);
+        render();
+        window.scrollTo(0, document.body.scrollHeight);
+      } else if (message.command === 'empty') {
+        selector.innerHTML = '<option>未找到任何.log文件</option>';
+      }
+      // 收到后台的清屏指令
+      else if (message.command === 'clear') {
+        allLines = []; // 清空前端数组
+
+        filterInput.value = ''; // 清屏时顺便把过滤词也清掉
+        filterKeyword = '';
+
+        document.getElementById('log-display').innerHTML = ''; // 清空网页上的日志节点
+      }
+    });
+
+    // 💡 修复后的安全日志行解析高亮核心
+    function parseLineToHtml(line) {
+      // 1. 任何行首先进行严格的 HTML 转义，杜绝 XSS
+      let safeHtml = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      const upperLine = safeHtml.toUpperCase();
+
+      // 2. 判断是否是 Trace 堆栈行
+      if (safeHtml.trim().startsWith('[Trace]') || safeHtml.trim().startsWith('/') || safeHtml.includes('.go:')) {
+        // 在安全的 HTML 基础上做标签高亮包裹
+        safeHtml = safeHtml.replace(/(\[Trace\])/g, '<span class="trace-tag">$1</span>');
+        safeHtml = safeHtml.replace(/(\/[^\s:]+:\d+)/g, '<span class="trace-path">$1</span>');
+
+        return '<div class="line trace-line">' + safeHtml + '</div>';
+      }
+
+      // 3. 判断普通日志级别并染色
+      let className = 'line';
+      if (upperLine.includes('ERROR') || upperLine.includes('FAIL') || upperLine.includes('LOCAL.ERROR')) className += ' error';
+      else if (upperLine.includes('WARN')) className += ' warn';
+      else if (upperLine.includes('INFO')) className += ' info';
+
+      return '<div class="' + className + '">' + safeHtml + '</div>';
+    }
+
+    function render() {
+      container.innerHTML = '';
+      let prevLineShowed = false;
+      let showLines = allLines;
+
+      if (filterKeyword) {
+        showLines = matchFilter();
+      }
+
+      showLines.forEach(line => {
+        const upperLine = line.toUpperCase();
+        const isTrace = line.trim().startsWith('[Trace]') || line.trim().startsWith('/') || line.includes('.go:');
+
+        let shouldShow = false;
+        if (currentFilter === 'ALL') {
+          shouldShow = true;
+        } else {
+          if (upperLine.includes(currentFilter)) {
+            shouldShow = true;
+          } else if (isTrace && prevLineShowed && currentFilter === 'ERROR') {
+            shouldShow = true;
+          }
+        }
+
+        if (shouldShow) {
+          container.insertAdjacentHTML('beforeend', parseLineToHtml(line));
+          prevLineShowed = !isTrace;
+        } else {
+          if (!isTrace) prevLineShowed = false;
+        }
+      });
+    }
+
+    vscode.postMessage({ command: 'ready' });
+  </script>
+</body>
+
+</html>

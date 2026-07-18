@@ -1,71 +1,49 @@
-# loglens README
+# LogLens
 
-This is the README for your extension "loglens". After writing up a brief description, we recommend including the following sections.
-
-## Features
-
-Describe specific features of your extension including screenshots of your extension in action. Image paths are relative to this README file.
-
-For example if there is an image subfolder under your extension project workspace:
-
-\!\[feature X\]\(images/feature-x.png\)
-
-> Tip: Many popular extensions utilize animations. This is an excellent way to show off your extension! We recommend short, focused animations that are easy to follow.
-
-## Requirements
-
-If you have any requirements or dependencies, add a section describing those and how to install and configure them.
-
-## Extension Settings
-
-Include if your extension adds any VS Code settings through the `contributes.configuration` extension point.
-
-For example:
-
-This extension contributes the following settings:
-
-* `myExtension.enable`: Enable/disable this extension.
-* `myExtension.thing`: Set to `blah` to do something.
-
-## Known Issues
-
-Calling out known issues can help limit users opening duplicate issues against your extension.
-
-## Release Notes
-
-Users appreciate release notes as you update your extension.
-
-### 1.0.0
-
-Initial release of ...
-
-### 1.0.1
-
-Fixed issue #.
-
-### 1.1.0
-
-Added features X, Y, and Z.
+LogLens is a lightweight, high-performance log viewer extension for Visual Studio Code. Designed specifically for developers who deal with massive log files, it provides a smooth "tail -f" streaming experience and powerful instant filtering capabilities.
 
 ---
 
-## Following extension guidelines
+## 🚀 Key Features
 
-Ensure that you've read through the extensions guidelines and follow the best practices for creating your extension.
+*   **⚡ Active Log Streaming (Tail Mode):** Uses a robust polling mechanism to scan and stream real-time log updates instantly without memory leaks.
+*   **🔍 High-Performance Instant Filtering:** Filter thousands of log lines effortlessly on the frontend with lag-free keyword search.
+*   **🖱️ Smart Interaction (Ctrl + Click):** 
+    *   *Normal Click:* Seamlessly switch between different log streams in the custom dropdown.
+    *   *Ctrl/Cmd + Click:* Directly open the raw log file in the main editor without shifting your current dropdown view.
+*   **💾 State Persistence:** Powered by a backend state machine, your log list, logs, active file path, and filter criteria are completely safe and restored even if the Webview is hidden or reloaded.
 
-* [Extension Guidelines](https://code.visualstudio.com/api/references/extension-guidelines)
+---
 
-## Working with Markdown
+## 📖 How to Use (Usage)
 
-You can author your README using Visual Studio Code. Here are some useful editor keyboard shortcuts:
+1. **Open the View:** After installation, look at the VS Code bottom panel area (next to *Terminal* and *Output*). Click the **LogLens** tab (with the microscope icon) to open the log view container. Inside, you will see the **Log Output** view.
+2. **Select a Log:** The extension will automatically scan your workspace for logs based on your configuration. Click the custom dropdown to pick the log stream you want to monitor.
+3. **Real-time Tail:** Once selected, LogLens starts tailing the file. New log entries will append to the bottom in real-time.
+4. **Instant Search:** Type any keyword into the filter input box. The log lines will be filtered instantly as you type.
+5. **Quick File Open:** Hold `Ctrl` (or `Cmd` on Mac) and click any log option in the dropdown list to quickly open that physical file in your main editor grid.
 
-* Split the editor (`Cmd+\` on macOS or `Ctrl+\` on Windows and Linux).
-* Toggle preview (`Shift+Cmd+V` on macOS or `Shift+Ctrl+V` on Windows and Linux).
-* Press `Ctrl+Space` (Windows, Linux, macOS) to see a list of Markdown snippets.
+---
 
-## For more information
+## 💻 Contributed Commands
 
-* [Visual Studio Code's Markdown Support](http://code.visualstudio.com/docs/languages/markdown)
-* [Markdown Syntax Reference](https://help.github.com/articles/markdown-basics/)
+You can trigger the following actions from the VS Code **Command Palette** (`Ctrl+Shift+P` / `Cmd+Shift+P`):
 
-**Enjoy!**
+*   `LogLens: Open Log Viewer` (`loglens.openLog`) — Opens and brings focus directly to the LogLens panel container.
+*   `LogLens: Reload Log Viewer Configuration` (`loglens.reload`) — Forces a re-scan of the workspace and updates the configurations.
+*   `LogLens: Clear Log Screen` (`loglens.clear`) — Clears the current log screen cache and display.
+
+---
+
+## ⚙️ Extension Settings
+
+Configure LogLens via your VS Code Settings (`settings.json`):
+
+*   `logLens.include`: Array of glob patterns or a single pattern to search for log files (Default: `["**/*.log"]`).
+*   `logLens.exclude`: Array of glob patterns to exclude from log scanning (Default: `["**/node_modules/**"]`).
+
+---
+
+## 📄 License
+
+MIT License.

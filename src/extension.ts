@@ -1,26 +1,40 @@
-// The module 'vscode' contains the VS Code extensibility API
-// Import the module and reference it with the alias vscode in your code below
 import * as vscode from 'vscode';
+import LogLensViewProvider from './LogLensViewProvider';
 
-// This method is called when your extension is activated
-// Your extension is activated the very first time the command is executed
 export function activate(context: vscode.ExtensionContext) {
+    const provider = new LogLensViewProvider(context.extensionUri);
+    
+    context.subscriptions.push(
+        vscode.window.registerWebviewViewProvider('loglens.entries', provider)
+    );
 
-	// 1. 创建一个名为 "LogLens" 的输出通道
-	const logLensChannel = vscode.window.createOutputChannel("LogLens");
+    let disposable = vscode.commands.registerCommand('loglens.openLog', async () => {
+        await vscode.commands.executeCommand('loglens.entries.focus');
+    });
 
-  // 2. 注册一个命令，方便我们手动触发打开它
-  let disposable = vscode.commands.registerCommand('loglens.openLog', () => {
-      // 向通道中写入两行测试文本
-      logLensChannel.appendLine(`[${new Date().toLocaleTimeString()}] [INFO] LogLens 成功激活！`);
-      logLensChannel.appendLine(`[${new Date().toLocaleTimeString()}] [SUCCESS] 正在等待监听项目日志...`);
-      
-      // 关键：将“输出”标签页显示出来，并自动切换到 LogLens 通道
-      logLensChannel.show(true); 
-  });
+    // 添加重载配置的命令
+    let restartDisposable = vscode.commands.registerCommand('loglens.reload', async () => {
+        // 在左下角状态栏显示一个带旋转动画的临时提示
+        vscode.window.setStatusBarMessage('$(sync~spin) LogLens 正在重载配置文件...', 2000);
+        
+        try {
+            // 触发配置文件扫描和初始化方法
+            await provider.loadAllLogsAndInit();
+            vscode.window.showInformationMessage('LogLens 服务重载配置成功！已重新扫描日志。');
+        } catch (err) {
+            vscode.window.showErrorMessage(`LogLens 重启失败: ${err}`);
+        }
+    });
 
-	context.subscriptions.push(disposable);
+    // 清屏
+    let clearDisposable = vscode.commands.registerCommand('loglens.clear', () => {
+        provider.clearScreen();
+    });
+    
+
+    context.subscriptions.push(disposable);
+    context.subscriptions.push(restartDisposable);
+    context.subscriptions.push(clearDisposable);
 }
 
-// This method is called when your extension is deactivated
 export function deactivate() {}

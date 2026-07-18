@@ -1,14 +1,20 @@
 {
-  "name": "loglens",
+  "name": "loglens-viewer",
   "displayName": "LogLens",
   "description": "A lightweight, high-performance log viewer for VS Code.",
-  "version": "0.0.1",
+  "version": "1.0.0",
+  "publisher": "yiwenshi",
   "engines": {
     "vscode": "^1.125.0"
   },
+  "icon": "media/icon.png",
   "categories": [
     "Other"
   ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Robert-Du0001/loglens"
+  },
   "activationEvents": [],
   "main": "./dist/extension.js",
   "contributes": {
@@ -16,8 +22,52 @@
       {
         "command": "loglens.openLog",
         "title": "LogLens: Open Log Viewer"
+      },
+      {
+        "command": "loglens.reload",
+        "title": "LogLens: Reload Log Viewer Configuration"
+      },
+      {
+        "command": "loglens.clear",
+        "title": "LogLens: Clear Log Screen"
       }
-    ]
+    ],
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "loglens-panel-container",
+          "title": "LogLens",
+          "icon": "$(microscope)" 
+        }
+      ]
+    },
+    "views": {
+      "loglens-panel-container": [
+        {
+          "icon": "$(microscope)",
+          "type": "webview",
+          "id": "loglens.entries",
+          "name": "Log Output"
+        }
+      ]
+    },
+    "configuration": {
+        "title": "LogLens 配置",
+        "properties": {
+            "logLens.include": {
+                "type": ["string", "array"],
+                "items": { "type": "string" },
+                "default": ["**/*.log"],
+                "description": "搜寻日志文件的匹配模式，支持字符串或数组（例如: [\"**/*.log\", \"**/*.txt\"]）。"
+            },
+            "logLens.exclude": {
+                "type": ["string", "array"],
+                "items": { "type": "string" },
+                "default": ["**/node_modules/**"],
+                "description": "排除的文件或文件夹匹配模式，支持字符串或数组。"
+            }
+        }
+    }
   },
   "scripts": {
     "vscode:prepublish": "pnpm run package",
